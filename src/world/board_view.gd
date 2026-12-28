@@ -441,8 +441,13 @@ func cell_at_world(world_pos: Vector2) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+## Marca el tablero como sucio; _process junta las peticiones para
+## redibujar como máximo a ~30 fps (el redibujo completo es caro).
 func refresh() -> void:
-	queue_redraw()
+	if presentation_paused:
+		queue_redraw()
+	else:
+		_redraw_requested = true
 
 
 func set_presentation_options(quality: int,
@@ -513,6 +518,9 @@ func spawn_death_ghost(sprite_key: StringName, pos: Vector2,
 	queue_redraw()
 
 
+var _redraw_requested: bool = false
+
+
 func _process(delta: float) -> void:
 	if presentation_paused:
 		return
@@ -526,7 +534,9 @@ func _process(delta: float) -> void:
 				collection.remove_at(i)
 			else:
 				collection[i] = item
-			needs_redraw = true
+			# El ambiente no fuerza redibujo: tiene su propio ritmo.
+			if not bool(item.get("ambient", false)):
+				needs_redraw = true
 	for particle: Dictionary in _particles:
 		var velocity: Vector2 = particle["vel"]
 		velocity.y += float(particle.get("gravity", 0.0)) * delta
@@ -538,12 +548,15 @@ func _process(delta: float) -> void:
 	_spawn_ambient(delta)
 	_spawn_movement_dust(delta)
 	_ambient_redraw_accumulator += delta
-	# Ambiente solo: redibujo a ~20 fps, no cada frame; los
-	# efectos activos sí piden redibujo inmediato.
-	if needs_redraw or (ambient_particles_enabled
-			and quality_level > 0
-			and _ambient_redraw_accumulator >= 0.05):
+	# Efectos y movimiento: ~30 fps. Solo ambiente: ~10 fps.
+	var effects_due: bool = (needs_redraw or _redraw_requested) \
+			and _ambient_redraw_accumulator >= 0.033
+	var ambient_due: bool = ambient_particles_enabled \
+			and quality_level > 0 \
+			and _ambient_redraw_accumulator >= 0.1
+	if effects_due or ambient_due:
 		_ambient_redraw_accumulator = 0.0
+		_redraw_requested = false
 		queue_redraw()
 
 

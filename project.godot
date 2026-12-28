@@ -5,22 +5,20 @@
 ; Format:
 ;   [section] ; section goes between []
 ;   param=value ; assign values to parameters
-;
-; MINES & KINGDOMS — v1.0.1 (arreglo del menú y de textos
-; envueltos sobre la v1.0.0 de Fase 9; ver CHANGELOG.md).
-; Configuración para Godot 4.x. Importación, arranque y capturas
-; verificados con Godot 4.2.2 real (Xvfb/llvmpipe); exports sin
-; ejecutar todavía.
 
 config_version=5
+
+[animation]
+
+compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
 config/name="Mines & Kingdoms"
 config/description="Buscaminas estratégico dark/grimdark con construcción, trabajadores, ejército, mazmorras, cartas y reliquias. Campaña de 6 regiones con tutorial progresivo y Vharok, la Corona de Ceniza, como clímax; guardado versionado v3."
 config/version="1.0.1"
-config/features=PackedStringArray("4.2", "GL Compatibility")
 run/main_scene="res://src/world/game.tscn"
+config/features=PackedStringArray("4.6", "GL Compatibility")
 config/icon="res://assets/ui/icono_app_512.png"
 
 [autoload]
@@ -29,11 +27,6 @@ EventBus="*res://src/core/event_bus.gd"
 GameState="*res://src/core/game_state.gd"
 AudioManager="*res://src/audio/audio_manager.gd"
 
-[gui]
-
-theme/custom_font="res://assets/fonts/NotoSans-Regular.ttf"
-theme/custom_font_size=16
-
 [display]
 
 window/size/viewport_width=1280
@@ -41,6 +34,11 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation="landscape"
+
+[gui]
+
+theme/custom_font="res://assets/fonts/NotoSans-Regular.ttf"
+theme/custom_font_size=16
 
 [input]
 
@@ -95,16 +93,12 @@ pause_game={
 ]
 }
 
+[input_devices]
+
+pointing/emulate_mouse_from_touch=false
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-; Filtrado lineal (1): el set de sprites es pictórico de alta
-; resolución, no pixel art nearest (docs/10-sprites.md).
-textures/canvas_textures/default_texture_filter=1
 environment/defaults/default_clear_color=Color(0.043, 0.055, 0.043, 1)
-
-[input_devices]
-
-pointing/emulate_mouse_from_touch=false
-pointing/emulate_touch_from_mouse=false

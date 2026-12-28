@@ -136,6 +136,8 @@ var _resource_labels: Array[Label] = []
 var _population_label: Label
 var _build_grid: GridContainer
 var _build_scroll: ScrollContainer
+var _build_box: VBoxContainer
+var _build_toggle: Button
 var _build_buttons: Dictionary = {}  # StringName -> Button
 var _train_button: Button
 var _auto_assign_check: CheckBox
@@ -668,10 +670,15 @@ func _build_left_panel(panel_style: StyleBoxFlat) -> void:
 	column.add_child(separator)
 
 	# --- Construcción ---
-	var build_title: Label = _make_label(column, "Construir", 16)
-	build_title.tooltip_text = \
+	_build_toggle = _make_button(column, "Construir ▸",
+			func() -> void: _set_build_open(not _build_box.visible))
+	_build_toggle.tooltip_text = \
 			"Elige un edificio y haz clic en una casilla revelada. " \
 			+ "Clic derecho o Esc cancela. Mayús+clic coloca varias."
+	_build_box = VBoxContainer.new()
+	_build_box.add_theme_constant_override("separation", 6)
+	_build_box.visible = false
+	column.add_child(_build_box)
 	_build_scroll = ScrollContainer.new()
 	# FOCUS_NONE también en el scroll: si tomara el foco, Espacio
 	# dejaría de llegar a la pausa.
@@ -680,7 +687,7 @@ func _build_left_panel(panel_style: StyleBoxFlat) -> void:
 	_build_scroll.horizontal_scroll_mode = \
 			ScrollContainer.SCROLL_MODE_DISABLED
 	_build_scroll.custom_minimum_size = Vector2(316.0, 276.0)
-	column.add_child(_build_scroll)
+	_build_box.add_child(_build_scroll)
 	_build_grid = GridContainer.new()
 	_build_grid.columns = 2
 	_build_grid.add_theme_constant_override("h_separation", 6)
@@ -723,7 +730,7 @@ func _build_left_panel(panel_style: StyleBoxFlat) -> void:
 			+ "Cuesta %s." % cost_text(TRAIN_COST)
 	_train_button.pressed.connect(
 			func() -> void: train_worker_requested.emit())
-	column.add_child(_train_button)
+	_build_box.add_child(_train_button)
 
 	_auto_assign_check = CheckBox.new()
 	_auto_assign_check.focus_mode = Control.FOCUS_NONE
@@ -735,24 +742,24 @@ func _build_left_panel(panel_style: StyleBoxFlat) -> void:
 			+ "depósito descubierto más cercano."
 	_auto_assign_check.toggled.connect(
 			func(enabled: bool) -> void: auto_assign_changed.emit(enabled))
-	column.add_child(_auto_assign_check)
+	_build_box.add_child(_auto_assign_check)
 
-	var help_label: Label = _make_label(column,
-			"Clic en unidad: seleccionar · Ctrl+arrastre: grupo · "
+	_build_toggle.tooltip_text += ("\n\n" + "Clic en unidad: seleccionar · Ctrl+arrastre: grupo · "
 			+ "clic derecho: mover/atacar · F atacar-mover · "
 			+ "P patrullar · H mantener · X detener · "
 			+ "clic en criatura: cazar · clic en entrada de "
 			+ "mazmorra descubierta: inspeccionar/entrar · dentro: "
 			+ "clic suelo mover, clic enemigo atacar, H mantener, "
-			+ "R retirarse, T salir", 12)
-	help_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	help_label.custom_minimum_size.x = 300.0
-	help_label.add_theme_color_override(
-			"font_color", Color(0.62, 0.58, 0.50))
+			+ "R retirarse, T salir")
 
 
 ## Botón sombrío de piedra/madera con borde de latón viejo;
 ## pulsado en rojo sangre apagado, deshabilitado casi negro.
+func _set_build_open(open: bool) -> void:
+	_build_box.visible = open
+	_build_toggle.text = "Construir %s" % ("▾" if open else "▸")
+
+
 func _style_button(button: Button) -> void:
 	DarkTheme.style_button(button)
 
@@ -1134,10 +1141,11 @@ func reset_panels() -> void:
 	_draft_discard_id = &""
 	_draft_options_cache = []
 	_hand_cache = []
-	_phase5_collapsed = false
+	_phase5_collapsed = true
+	_set_build_open(false)
 	if _phase5_panel != null:
-		_phase5_panel.visible = true
-		_phase5_toggle.text = "Cartas · Reliquias · Objetivos ▾"
+		_phase5_panel.visible = false
+		_phase5_toggle.text = "Cartas · Reliquias · Objetivos ▸"
 		_cards_section.visible = true
 		_relics_section.visible = true
 		_objectives_section.visible = true
