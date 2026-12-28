@@ -63,6 +63,7 @@ signal options_requested
 signal main_menu_requested
 signal speed_cycle_requested
 signal tutorial_skip_requested
+signal selection_close_requested
 
 ## Nombres cortos por índice de WorldData.ResourceType (0 sin uso).
 const RESOURCE_SHORT: Array[String] = [
@@ -137,6 +138,7 @@ var _population_label: Label
 var _build_grid: GridContainer
 var _build_scroll: ScrollContainer
 var _build_box: VBoxContainer
+var _top_panel: PanelContainer
 var _build_toggle: Button
 var _build_buttons: Dictionary = {}  # StringName -> Button
 var _train_button: Button
@@ -359,6 +361,9 @@ func _build_top_panel(panel_style: StyleBoxFlat) -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.add_theme_stylebox_override("panel", panel_style)
 	add_child(panel)
+	_top_panel = panel
+	# La barra crece (tutorial, avisos): reacomodar lo de abajo.
+	panel.resized.connect(_apply_responsive_layout)
 
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 2)
@@ -562,7 +567,14 @@ func _build_left_panel(panel_style: StyleBoxFlat) -> void:
 	_selection_box = VBoxContainer.new()
 	_selection_box.add_theme_constant_override("separation", 3)
 	column.add_child(_selection_box)
-	_selection_title = _make_label(_selection_box, "Selección", 16)
+	var header: HBoxContainer = HBoxContainer.new()
+	_selection_box.add_child(header)
+	_selection_title = _make_label(header, "Selección", 16)
+	_selection_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var close_button: Button = _make_button(header, "✕",
+			func() -> void: selection_close_requested.emit())
+	close_button.custom_minimum_size = Vector2(40, 40)
+	close_button.tooltip_text = "Cerrar (Esc)"
 	_selection_info = _make_label(_selection_box, "", 14)
 	_selection_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_selection_info.custom_minimum_size.x = 300.0
@@ -757,7 +769,7 @@ func _build_left_panel(panel_style: StyleBoxFlat) -> void:
 ## pulsado en rojo sangre apagado, deshabilitado casi negro.
 func _set_build_open(open: bool) -> void:
 	_build_box.visible = open
-	_build_toggle.text = "Construir %s" % ("▾" if open else "▸")
+	_build_toggle.text = "Construir %s" % ("✕" if open else "▸")
 
 
 func _style_button(button: Button) -> void:
@@ -823,11 +835,16 @@ func _apply_responsive_layout() -> void:
 		var panel_width: float = 312.0 if viewport_size.x >= 900.0 \
 				else 238.0
 		_phase5_panel.offset_left = -(panel_width + 12.0)
-		_phase5_panel.offset_top = 160.0 \
-				if viewport_size.y >= 620.0 else 128.0
-		_phase5_toggle.offset_left = -(panel_width + 12.0)
-		_phase5_toggle.offset_top = _phase5_panel.offset_top - 44.0
-		_phase5_toggle.offset_bottom = _phase5_panel.offset_top - 4.0
+		# Botón compacto sobre el minimapa (fuera del tablero);
+		# el panel se abre hacia arriba, bajo la barra superior.
+		_phase5_toggle.anchor_top = 1.0
+		_phase5_toggle.anchor_bottom = 1.0
+		_phase5_toggle.offset_left = -204.0
+		_phase5_toggle.offset_top = -224.0
+		_phase5_toggle.offset_bottom = -184.0
+		_phase5_panel.offset_top = _top_panel.position.y \
+				+ _top_panel.size.y + 4.0
+		_phase5_panel.offset_bottom = -228.0
 
 
 # --- API hacia la escena principal (solo presentación) ---
@@ -1145,7 +1162,7 @@ func reset_panels() -> void:
 	_set_build_open(false)
 	if _phase5_panel != null:
 		_phase5_panel.visible = false
-		_phase5_toggle.text = "Cartas · Reliquias · Objetivos ▸"
+		_phase5_toggle.text = "Cartas y más ▸"
 		_cards_section.visible = true
 		_relics_section.visible = true
 		_objectives_section.visible = true
@@ -1169,7 +1186,7 @@ func _build_phase5_panel(panel_style: StyleBoxFlat) -> void:
 	_phase5_toggle.focus_mode = Control.FOCUS_NONE
 	_phase5_toggle.custom_minimum_size = Vector2(0, 40)
 	_phase5_toggle.add_theme_font_size_override("font_size", 14)
-	_phase5_toggle.text = "Cartas · Reliquias · Objetivos ▾"
+	_phase5_toggle.text = "Cartas y más ▾"
 	_style_button(_phase5_toggle)
 	_phase5_toggle.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_phase5_toggle.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -1215,6 +1232,8 @@ func _build_phase5_panel(panel_style: StyleBoxFlat) -> void:
 	_make_button(tabs, "Objetivos", func() -> void:
 			_objectives_section.visible = \
 					not _objectives_section.visible)
+
+	_make_button(tabs, "✕", _on_phase5_toggle)
 
 	# Draft 1 de 3 (solo visible con draft activo).
 	_draft_box = VBoxContainer.new()
@@ -1269,7 +1288,7 @@ func _build_phase5_panel(panel_style: StyleBoxFlat) -> void:
 func _on_phase5_toggle() -> void:
 	_phase5_collapsed = not _phase5_collapsed
 	_phase5_panel.visible = not _phase5_collapsed
-	_phase5_toggle.text = "Cartas · Reliquias · Objetivos %s" \
+	_phase5_toggle.text = "Cartas y más %s" \
 			% ("▸" if _phase5_collapsed else "▾")
 
 

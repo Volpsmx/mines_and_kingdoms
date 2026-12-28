@@ -194,6 +194,7 @@ func _ready() -> void:
 	_hud.work_at_requested.connect(_on_work_at_requested)
 	_hud.stop_worker_requested.connect(_on_stop_worker_requested)
 	_hud.hunt_requested.connect(_on_hunt_requested)
+	_hud.selection_close_requested.connect(_on_selection_close_requested)
 	_hud.recruit_requested.connect(_on_recruit_requested)
 	_hud.cancel_recruit_requested.connect(
 			_on_cancel_recruit_requested)
@@ -1366,6 +1367,11 @@ func _update_settlement_hud() -> void:
 			_sim.population(), _sim.pop_cap, _sim.starving,
 			has_house, _build_mode_id, _sim.auto_assign, train_reason,
 			has_wall)
+
+
+func _on_selection_close_requested() -> void:
+	_clear_selection()
+	_refresh_settlement_presentation()
 
 
 func _refresh_selection_panel() -> void:

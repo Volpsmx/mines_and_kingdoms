@@ -35,6 +35,11 @@ class MatchData:
 		worlds_tried = worlds_tried_in
 
 
+## Dificultad: fracción de la densidad original de peligros.
+## 1.0 = como antes; 0.25 = una cuarta parte de las minas.
+const DANGER_SCALE: float = 0.25
+
+
 static func generate_match(board_width: int, board_height: int,
 		seed_value: int, density: float,
 		bias: Dictionary = {}) -> MatchData:
@@ -51,8 +56,8 @@ static func generate_match(board_width: int, board_height: int,
 			if world.blocked[idx] == 1:
 				grid.states[idx] = GridData.TileState.BLOCKED
 		# Redondeo mitad-hacia-arriba, espejo de la referencia Python.
-		var danger_count: int = int(
-				floor(density * float(world.playable_count) + 0.5))
+		var danger_count: int = int(floor(
+				density * DANGER_SCALE * float(world.playable_count) + 0.5))
 		var forbidden: PackedByteArray = \
 				WorldGenerator.danger_forbidden_mask(world)
 		var candidate_count: int = 0

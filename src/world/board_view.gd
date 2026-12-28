@@ -877,6 +877,9 @@ func _visible_cell_range(board_w: int = -1,
 
 
 func _draw() -> void:
+	if _is_baker:
+		_bake_terrain()
+		return
 	if dungeon_mode and not dungeon_snapshot.is_empty():
 		_detail = get_canvas_transform().get_scale().x >= 0.55
 		_draw_dungeon()
@@ -888,12 +891,9 @@ func _draw() -> void:
 	_visible_has_water = false
 	_visible_has_smoke = false
 	var visible: Rect2i = _visible_cell_range()
-	for y: int in range(visible.position.y,
-			visible.position.y + visible.size.y):
-		for x: int in range(visible.position.x,
-				visible.position.x + visible.size.x):
-			_draw_cell(x, y)
-	_draw_fog_edges(visible)
+	# El terreno vive en una textura: solo se repinta si cambia.
+	_update_terrain_cache()
+	draw_texture(_terrain_viewport.get_texture(), Vector2.ZERO)
 	draw_rect(Rect2(Vector2.ZERO, board_pixel_size()),
 			Color(0.03, 0.04, 0.03), false, 3.0)
 	# Entidades con Y-sort unificado: edificios, decoración alta,
@@ -4422,3 +4422,54 @@ func _draw_dungeon_selection(snap: Dictionary) -> void:
 		draw_rect(drag_select_rect,
 				Color(0.85, 0.66, 0.25, 0.16))
 		draw_rect(drag_select_rect, COLOR_SELECT, false, 1.8)
+
+
+# --- Caché del terreno ---
+# Otro BoardView, dentro de un SubViewport, pinta casillas y bordes
+# de niebla una sola vez; el tablero visible solo copia la textura.
+
+var _is_baker: bool = false
+var _baker: BoardView
+var _terrain_viewport: SubViewport
+var _terrain_signature: int = 0
+
+
+func _update_terrain_cache() -> void:
+	if _terrain_viewport == null:
+		_terrain_viewport = SubViewport.new()
+		_terrain_viewport.disable_3d = true
+		_terrain_viewport.render_target_update_mode = \
+				SubViewport.UPDATE_DISABLED
+		add_child(_terrain_viewport)
+		_baker = BoardView.new()
+		_baker._is_baker = true
+		_terrain_viewport.add_child(_baker)
+		_baker.set_process(false)
+	var signature: int = hash([game.get_instance_id(),
+			world.get_instance_id(), game.grid.states,
+			registry.discovered_count, game.exploded_cell,
+			_building_cells.keys(), _wear.hash(), show_dangers,
+			show_won_flags, high_contrast_numbers])
+	if signature == _terrain_signature:
+		return
+	_terrain_signature = signature
+	for property: Dictionary in get_property_list():
+		if not (int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE):
+			continue
+		var name_: String = property["name"]
+		if name_ in ["_is_baker", "_baker", "_terrain_viewport",
+				"_terrain_signature"]:
+			continue
+		_baker.set(name_, get(name_))
+	_terrain_viewport.size = Vector2i(board_pixel_size())
+	_baker.queue_redraw()
+	_terrain_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _bake_terrain() -> void:
+	# Sin grietas ni motas: repintar tras cada jugada sale barato.
+	_detail = false
+	for y: int in range(game.grid.height):
+		for x: int in range(game.grid.width):
+			_draw_cell(x, y)
+	_draw_fog_edges(Rect2i(0, 0, game.grid.width, game.grid.height))
