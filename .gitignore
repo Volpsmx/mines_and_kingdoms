@@ -1,0 +1,25 @@
+# Godot 4
+.godot/
+*.import
+export.cfg
+*.translation
+
+# Builds
+build/
+*.apk
+*.aab
+*.exe
+*.pck
+*.zip
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
+
+# Python (herramientas de validación)
+__pycache__/
+*.pyc
